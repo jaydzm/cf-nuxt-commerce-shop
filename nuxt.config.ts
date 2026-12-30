@@ -1,0 +1,53 @@
+// nuxt.config.ts
+import pkg from "./package.json";
+
+export default defineNuxtConfig({
+  devtools: { enabled: false },
+
+  modules: ["@vueuse/nuxt", "@nuxt/ui", "@nuxt/image", "notivue/nuxt"],
+
+  notivue: {
+    position: "top-center",
+    limit: 3,
+    notifications: { global: { duration: 3000 } },
+  },
+
+  css: ["notivue/notification.css", "notivue/animations.css"],
+
+  runtimeConfig: {
+    public: {
+      version: pkg.version,
+    },
+  },
+
+  routeRules: {
+    // API 与打包静态资源：不附加 no-transform，保留 Cloudflare 的 gzip/br 压缩与优化
+    "/api/**": { headers: {} },
+    "/_nuxt/**": { headers: {} },
+    "/img/**": { headers: {} },
+    // 可读 SSR 页面：边缘 ISR/SWR——命中静态缓存直出，过期后台回源重算；no-transform 防止边缘改写/注入 RUM beacon
+    "/": { swr: 3600, headers: { "Cache-Control": "public, no-transform, max-age=31536000, s-maxage=3600, stale-while-revalidate" } },
+    "/categories": { swr: 3600, headers: { "Cache-Control": "public, no-transform, max-age=31536000, s-maxage=3600, stale-while-revalidate" } },
+    "/product/**": { swr: 3600, headers: { "Cache-Control": "public, no-transform, s-maxage=3600, stale-while-revalidate" } },
+    // 前端状态页 / noindex 页：不进边缘缓存，避免骨架或搜索结果串给其他访客
+    "/favorites": { swr: 600, headers: { "Cache-Control": "public, no-transform, s-maxage=600, stale-while-revalidate" } },
+    "/cart": { headers: { "Cache-Control": "no-store" } },
+    "/search": { headers: { "Cache-Control": "no-store" } },
+    // 兜底：不带 no-transform，避免抑制 JS/CSS 静态资源的传输压缩
+    "/**": { headers: { "Cache-Control": "public" } },
+  },
+
+  app: {
+    head: {
+      link: [
+        { rel: "icon", type: "image/x-icon", href: "/favicon.ico" },
+      ],
+    },
+  },
+
+  nitro: {
+    preset: "cloudflare_pages",
+  },
+
+  compatibilityDate: "2025-01-01",
+});

@@ -1,0 +1,19 @@
+name = "commerce"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# D1 商品/订单数据库
+[[d1_databases]]
+binding = "DB"
+database_name = "commerce-db"
+database_id = "你的D1_ID"
+
+# R2 图片桶（APAC）
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "commerce-images-apac"
+
+# KV 管理员会话
+[[kv_namespaces]]
+binding = "KV"
+id = "在此填你的KV_ID"
