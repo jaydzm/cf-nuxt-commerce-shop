@@ -21,6 +21,8 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    // 公开商品列表：读多写少，允许边缘短缓存 60 秒（新品最多延迟 1 分钟出现）
+    "/api/products": { headers: { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=600" } },
     // 动态 API：不进浏览器与边缘缓存，避免旧商品列表 / 订单 / 鉴权结果被缓存
     "/api/**": { headers: { "Cache-Control": "no-store" } },
     "/_nuxt/**": { headers: {} },

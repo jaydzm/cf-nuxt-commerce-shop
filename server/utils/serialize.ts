@@ -61,17 +61,15 @@ export function serializeProduct(row: ProductRow) {
   };
 }
 
-// 轻量卡片序列化：列表/相关区只需要 id、名称、主图、图集，去掉描述、规格、价格、分类等冗余字段
+// 轻量卡片序列化：列表/相关区只渲染一张图，因此只回 id、名称与封面（图集首图优先，回退封面图）
+// 不再返回整组图集 URL，避免 110 条商品产生近 90KB 冗余传输
 export function serializeCard(row: ProductRow) {
   const gallery = galleryKeys(row);
-  const mainImage = row.image_key || gallery[0] || '';
+  const cover = gallery[0] || row.image_key || '';
   return {
     databaseId: row.id,
     name: row.name,
-    image: { sourceUrl: imgUrl(mainImage), thumbUrl: thumbUrl(mainImage) },
-    galleryImages: {
-      nodes: gallery.map(k => ({ sourceUrl: imgUrl(k), thumbUrl: thumbUrl(k) })),
-    },
+    image: { sourceUrl: imgUrl(cover), thumbUrl: thumbUrl(cover) },
   };
 }
 
