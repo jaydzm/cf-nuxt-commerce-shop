@@ -2,9 +2,7 @@
 <script setup>
 const { removeFromList, wishlist } = useWishlist();
 const { name } = useAppConfig().site;
-const url = useRequestURL();
-
-const canonical = url.origin + url.pathname;
+const canonical = useCanonicalUrl();
 
 function imgFallback(ev, fallback) {
   const el = ev.currentTarget;
@@ -17,7 +15,6 @@ useSeoMeta({
   description: `Your favorite products saved on ${name}.`,
   ogDescription: `Your favorite products saved on ${name}.`,
   ogUrl: canonical,
-  canonical,
   keywords: `favorites, wishlist, ${name}`,
   twitterTitle: 'Favorites',
   twitterDescription: `Your favorite products saved on ${name}.`,
@@ -25,6 +22,9 @@ useSeoMeta({
   twitterImage: '/social-card.jpg',
   robots: 'noindex, nofollow',
 });
+
+// canonical 必须走 link 标签（useSeoMeta 没有 canonical 字段）
+useHead({ link: [{ rel: 'canonical', href: canonical }] });
 </script>
 
 <template>

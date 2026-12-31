@@ -27,6 +27,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       version: pkg.version,
+      // 固定站点绝对地址：CF Pages 上 useRequestURL() 取到 localhost，canonical 必须用它
+      siteUrl: "https://toptea.top",
     },
   },
 

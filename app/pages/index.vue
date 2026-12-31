@@ -2,9 +2,9 @@
 <script setup>
 const route = useRoute();
 const { name } = useAppConfig().site;
-const url = useRequestURL();
+const siteOrigin = useSiteOrigin();
 const canonical = computed(() => {
-  const base = `${url.origin}${url.pathname}`;
+  const base = `${siteOrigin}${route.path}`;
   const params = new URLSearchParams();
   if (typeof route.query.q === 'string' && route.query.q) params.set('q', route.query.q);
   if (typeof route.query.category === 'string' && route.query.category) params.set('category', route.query.category);
@@ -40,12 +40,12 @@ useHead(() => {
     description,
     ogDescription: description,
     ogUrl: canonicalUrl,
-    canonical: canonicalUrl,
     keywords: Array.from(keywords).join(', '),
     twitterTitle: title,
     twitterDescription: description,
     ogImage: '/social-card.jpg',
     twitterImage: '/social-card.jpg',
+    link: [{ rel: 'canonical', href: canonicalUrl }],
   };
 });
 

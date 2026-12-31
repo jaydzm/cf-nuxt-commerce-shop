@@ -20,12 +20,13 @@ const stripHtml = (html?: string) =>
 const { site } = useAppConfig() as any;
 const siteName: string = site?.name || 'NuxtCommerce';
 
-const url = useRequestURL();
+const siteOrigin = useSiteOrigin();
 
-const canonical = `${url.origin}${url.pathname}`;
+// canonical 必须用固定站点域：CF Pages 上 useRequestURL() 的 origin 是 http://localhost
+const canonical = useCanonicalUrl();
 
 const baseImage: string = props.info.image?.sourceUrl || '/images/placeholder.jpg';
-const absolutize = (u?: string) => (!u ? '' : u.startsWith('http') ? u : `${url.origin}${u}`);
+const absolutize = (u?: string) => (!u ? '' : u.startsWith('http') ? u : `${siteOrigin}${u}`);
 const ogImage = absolutize(baseImage);
 const twitterImage = absolutize(baseImage);
 

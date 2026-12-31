@@ -1,9 +1,7 @@
 <!--app/pages/categories.vue-->
 <script setup>
 const { name } = useAppConfig().site;
-const url = useRequestURL();
-
-const canonical = url.origin + url.pathname;
+const canonical = useCanonicalUrl();
 
 useSeoMeta({
   title: 'Categories',
@@ -11,13 +9,15 @@ useSeoMeta({
   description: `Browse product categories on ${name}.`,
   ogDescription: `Browse product categories on ${name}.`,
   ogUrl: canonical,
-  canonical,
   keywords: `categories, ${name}`,
   twitterTitle: 'Categories',
   twitterDescription: `Browse product categories on ${name}.`,
   ogImage: '/social-card.jpg',
   twitterImage: '/social-card.jpg',
 });
+
+// canonical 必须走 link 标签（useSeoMeta 没有 canonical 字段）
+useHead({ link: [{ rel: 'canonical', href: canonical }] });
 
 // 分类入口服务端直出（SSR），保证分类名称与链接对爬虫可见
 const { data: catData } = await useAsyncData('categories', () => $fetch('/api/categories'));
