@@ -14,6 +14,20 @@ export default defineNuxtConfig({
     },
   },
 
+  // 样式全部内联进 HTML：跨洋链路下省掉 2 个独立 CSS 请求，
+  // HTML 一到即可渲染，不用再等一次 0.7s 往返。
+  features: {
+    inlineStyles: true,
+  },
+
+  // 去掉 CSS 代码分割：全站样式合并为单个文件，请求数从 2 降到 1。
+  // 各页面本来都依赖 entry.css，合并后详情页只多几百字节，但少一次往返。
+  vite: {
+    build: {
+      cssCodeSplit: false,
+    },
+  },
+
   modules: ["@vueuse/nuxt", "@nuxt/ui", "@nuxt/image", "notivue/nuxt"],
 
   notivue: {
@@ -39,12 +53,15 @@ export default defineNuxtConfig({
     "/api/**": { headers: { "Cache-Control": "no-store" } },
     "/_nuxt/**": { headers: {} },
     "/img/**": { headers: {} },
-    // 可读 SSR 页面：边缘 ISR/SWR——命中静态缓存直出，过期后台回源重算；no-transform 防止边缘改写/注入 RUM beacon
-    "/": { swr: 3600, headers: { "Cache-Control": "public, no-transform, max-age=31536000, s-maxage=3600, stale-while-revalidate" } },
-    "/categories": { swr: 3600, headers: { "Cache-Control": "public, no-transform, max-age=31536000, s-maxage=3600, stale-while-revalidate" } },
-    "/product/**": { swr: 3600, headers: { "Cache-Control": "public, no-transform, s-maxage=3600, stale-while-revalidate" } },
+    // 可读 SSR 页面：边缘短缓存 60s + SWR 兜底。
+    // 关键：浏览器端 max-age 必须为 0——每次部署都会改名 chunk，
+    // 浏览器若长期本地缓存 HTML，就会引用已不存在的旧 chunk，出现 404 / prefetch failed。
+    // 边缘仍靠 s-maxage 承担回源压力，浏览器只做一次 304 校验。
+    "/": { swr: 60, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=60, stale-while-revalidate=300" } },
+    "/categories": { swr: 60, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=60, stale-while-revalidate=300" } },
+    "/product/**": { swr: 60, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=60, stale-while-revalidate=300" } },
     // 前端状态页 / noindex 页：不进边缘缓存，避免骨架或搜索结果串给其他访客
-    "/favorites": { swr: 600, headers: { "Cache-Control": "public, no-transform, s-maxage=600, stale-while-revalidate" } },
+    "/favorites": { swr: 60, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=60, stale-while-revalidate=300" } },
     "/cart": { headers: { "Cache-Control": "no-store" } },
     "/search": { headers: { "Cache-Control": "no-store" } },
     // 后台页面：不缓存，避免旧后台壳子/商品列表被边缘或浏览器留存
