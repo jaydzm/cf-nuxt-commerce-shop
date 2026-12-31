@@ -14,10 +14,10 @@ export default defineNuxtConfig({
     },
   },
 
-  // 样式全部内联进 HTML：跨洋链路下省掉 2 个独立 CSS 请求，
-  // HTML 一到即可渲染，不用再等一次 0.7s 往返。
+  // 关闭样式内联：组件级 <style> 全部抽到外部 CSS，与已有样式合并成唯一一个 CSS 文件，
+  // HTML 里不再残留任何 <style> 块。
   features: {
-    inlineStyles: true,
+    inlineStyles: false,
   },
 
   // 去掉 CSS 代码分割：全站样式合并为单个文件，请求数从 2 降到 1。
