@@ -1,29 +1,12 @@
 <!--app/pages/product/[id].vue-->
 <script setup>
-import { Swiper, SwiperSlide } from 'swiper/vue';
-import { Navigation, Pagination } from 'swiper/modules';
 const { isOpenImageSliderModal } = useComponents();
-
-import 'swiper/css';
-import 'swiper/css/navigation';
-import 'swiper/css/pagination';
-
-const modules = [Navigation, Pagination];
 
 // 派生图（thumb/detail）缺失时回退原图，避免破图
 function imgFallback(ev, fallback) {
   const el = ev.currentTarget;
   if (fallback && el.getAttribute('src') !== fallback) el.src = fallback;
 }
-
-// PC 端按容器宽度增加每屏图片数，保持高度不变
-const mainSwiperBreakpoints = {
-  0: { slidesPerView: 1, centeredSlides: false, spaceBetween: 0 },
-  768: { slidesPerView: 1.5, centeredSlides: false, spaceBetween: 4 },
-  1024: { slidesPerView: 2.5, centeredSlides: false, spaceBetween: 8 },
-  1440: { slidesPerView: 3.5, centeredSlides: false, spaceBetween: 8 },
-  1920: { slidesPerView: 4.5, centeredSlides: false, spaceBetween: 8 },
-};
 
 const route = useRoute();
 const id = computed(() => route.params.id);
@@ -112,6 +95,33 @@ watch(() => id.value, () => {
 
 const product = computed(() => productResult.value);
 
+// 主图横向滚动（原生 scroll-snap 替代 swiper，省掉整个轮播库）
+const trackEl = ref(null);
+const activeIndex = ref(0);
+const slideCount = computed(() => 1 + (product.value?.galleryImages?.nodes?.length || 0));
+
+function stepWidth() {
+  const el = trackEl.value;
+  const first = el?.firstElementChild;
+  if (!el || !first) return 0;
+  const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+  return first.getBoundingClientRect().width + gap;
+}
+
+function onTrackScroll() {
+  const el = trackEl.value;
+  if (!el) return;
+  const step = stepWidth();
+  if (!step) return;
+  activeIndex.value = Math.min(slideCount.value - 1, Math.max(0, Math.round(el.scrollLeft / step)));
+}
+
+function goToSlide(i) {
+  const el = trackEl.value;
+  if (!el) return;
+  el.scrollTo({ left: i * stepWidth(), behavior: 'smooth' });
+}
+
 const isDescriptionOpen = ref(false);
 
 // 右上角“为何提供免费包邮茶样”：点击弹出原因
@@ -155,22 +165,13 @@ const { handleAddToCart, addToCartButtonStatus } = useCart();
     <ButtonBack />
 
     <div class="flex flex-col select-none w-full">
-      <!-- 主图区域：左右铺满视口，无圆角，高度固定，多图并排 -->
+      <!-- 主图区域：左右铺满视口，无圆角，高度固定，多图并排（原生横向滚动） -->
       <div class="relative w-full">
-        <swiper
-          :style="{
-            '--swiper-navigation-color': '#000',
-            '--swiper-pagination-color': 'rgb(0 0 0 / 50%)',
-          }"
-          :breakpoints="mainSwiperBreakpoints"
-          :pagination="{ dynamicBullets: true }"
-          :navigation="true"
-          :modules="modules"
-          :touchReleaseOnEdges="true"
-          :resistanceRatio="0.85"
-          :nested="true"
-          class="w-full lg:h-[530px] xl:h-[600px] product-main-swiper">
-          <swiper-slide class="aspect-[3/4]">
+        <div
+          ref="trackEl"
+          @scroll.passive="onTrackScroll"
+          class="pm-track w-full lg:h-[530px] xl:h-[600px] flex overflow-x-auto snap-x snap-mandatory gap-0 md:gap-1 lg:gap-2 scroll-smooth overscroll-x-contain">
+          <div class="pm-slide snap-start shrink-0 aspect-[3/4]">
             <img
               :alt="product.name"
               class="h-full w-full object-cover bg-neutral-200 dark:bg-neutral-800"
@@ -178,11 +179,24 @@ const { handleAddToCart, addToCartButtonStatus } = useCart();
               @error="imgFallback($event, product.image?.sourceUrl)"
               loading="eager"
               fetchpriority="high" />
-          </swiper-slide>
-          <swiper-slide v-for="(node, i) in product.galleryImages?.nodes" :key="i" class="aspect-[3/4]">
+          </div>
+          <div v-for="(node, i) in product.galleryImages?.nodes" :key="i" class="pm-slide snap-start shrink-0 aspect-[3/4]">
             <img :alt="product.name" class="h-full w-full object-cover bg-neutral-200 dark:bg-neutral-800" :src="node.detailUrl || node.sourceUrl" @error="imgFallback($event, node.sourceUrl)" loading="lazy" decoding="async" />
-          </swiper-slide>
-        </swiper>
+          </div>
+        </div>
+
+        <!-- 分页圆点（替代 swiper pagination） -->
+        <div v-if="slideCount > 1" class="pm-dots absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-white/50 shadow-sm backdrop-blur-sm">
+          <button
+            v-for="i in slideCount"
+            :key="i"
+            type="button"
+            :aria-label="`第 ${i} 张`"
+            :aria-current="activeIndex === i - 1 ? 'true' : 'false'"
+            class="pm-dot"
+            :class="activeIndex === i - 1 ? 'is-active' : ''"
+            @click="goToSlide(i - 1)" />
+        </div>
 
         <!-- 右上角：为何提供免费包邮茶样（可点击） -->
         <button
@@ -308,16 +322,46 @@ const { handleAddToCart, addToCartButtonStatus } = useCart();
 </template>
 
 <style lang="postcss">
-.swiper-button-next,
-.swiper-button-prev {
-  @apply bg-white/50 hover:bg-white p-3.5 m-2 rounded-full flex items-center justify-center shadow transition backdrop-blur-sm;
+/* 主图横向滚动：隐藏滚动条，保留触摸/滚轮/键盘原生行为 */
+.pm-track {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-.swiper-button-prev.swiper-button-disabled,
-.swiper-button-next.swiper-button-disabled {
-  @apply hidden;
+.pm-track::-webkit-scrollbar {
+  display: none;
 }
-.swiper-pagination {
-  @apply bg-white/50 shadow-sm rounded-full py-1 backdrop-blur-sm;
+
+/* 每屏图片数：移动 1 张，768 起 1.5 张，1024 起 2.5 张，1440 起 3.5 张，1920 起 4.5 张 */
+.pm-slide {
+  width: 100%;
+}
+@media (min-width: 768px) {
+  .pm-slide {
+    width: 66.6667%;
+  }
+}
+@media (min-width: 1024px) {
+  .pm-slide {
+    width: 40%;
+  }
+}
+@media (min-width: 1440px) {
+  .pm-slide {
+    width: 28.5714%;
+  }
+}
+@media (min-width: 1920px) {
+  .pm-slide {
+    width: 22.2222%;
+  }
+}
+
+/* 分页圆点 */
+.pm-dot {
+  @apply block h-1.5 w-1.5 rounded-full bg-black/25 transition-all duration-200;
+}
+.pm-dot.is-active {
+  @apply w-4 bg-black/60;
 }
 
 .description ul li {
@@ -363,10 +407,5 @@ const { handleAddToCart, addToCartButtonStatus } = useCart();
 .font-thin-page,
 .font-thin-page * {
   font-weight: 360 !important;
-}
-
-.product-main-swiper .swiper-button-next,
-.product-main-swiper .swiper-button-prev {
-  display: none !important;
 }
 </style>

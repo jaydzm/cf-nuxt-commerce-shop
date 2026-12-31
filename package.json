@@ -20,7 +20,6 @@
     "@nuxt/ui": "^2.22.3",
     "notivue": "^2.4.5",
     "nuxt": "^4.4.2",
-    "swiper": "^12.1.2",
     "vue": "latest"
   },
   "devDependencies": {

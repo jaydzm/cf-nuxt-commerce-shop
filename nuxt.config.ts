@@ -4,6 +4,16 @@ import pkg from "./package.json";
 export default defineNuxtConfig({
   devtools: { enabled: false },
 
+  // 关闭「进视口就预取」：首页商品链接多，默认策略会在首屏完成后把详情页组件(68KB)与其它页样式全拉下来，
+  // 在大陆弱网下与图片抢带宽。改为只有鼠标悬停/键盘聚焦时才预取，点击时通常已就绪。
+  experimental: {
+    defaults: {
+      nuxtLink: {
+        prefetch: false,
+      },
+    },
+  },
+
   modules: ["@vueuse/nuxt", "@nuxt/ui", "@nuxt/image", "notivue/nuxt"],
 
   notivue: {
