@@ -1,0 +1,13 @@
+# 根目录静态资源：源站明确给长缓存，否则 CF 兜底规则 respect_origin 判定不可缓存 → 每次回源
+/logo.svg
+  Cache-Control: public, max-age=604800
+  Access-Control-Allow-Origin: *
+
+/favicon.ico
+  Cache-Control: public, max-age=604800
+
+/social-card.jpg
+  Cache-Control: public, max-age=604800
+
+/products.zip
+  Cache-Control: public, max-age=604800
