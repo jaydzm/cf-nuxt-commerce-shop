@@ -22,9 +22,15 @@ export default defineNuxtConfig({
 
   // 去掉 CSS 代码分割：全站样式合并为单个文件，请求数从 2 降到 1。
   // 各页面本来都依赖 entry.css，合并后详情页只多几百字节，但少一次往返。
+  // 所有模块强制合并为单个 chunk：JS 请求数降到 1
   vite: {
     build: {
       cssCodeSplit: false,
+      rollupOptions: {
+        output: {
+          manualChunks: () => "all",
+        },
+      },
     },
   },
 
