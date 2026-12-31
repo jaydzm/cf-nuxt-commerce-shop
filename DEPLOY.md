@@ -129,3 +129,33 @@ npx wrangler pages deploy dist --project-name commerce --branch master
 ## 五、本地数据清空
 
 删除 `.wrangler/state` 目录后重新执行第 2 步建表即可。
+
+## 六、域名验证文件（微信 / 搜索引擎）
+
+平台（微信公众平台、百度、Google 等）做域名归属验证时，会要求把指定文件放到**站点根路径**并访问 `https://域名/<文件名>`。
+
+本项目做法（已落地，勿删）：
+
+| 项 | 位置 / 值 |
+| --- | --- |
+| 文件存放 | `public/` 目录（Nuxt 构建时原样复制到 `dist/` 根） |
+| 当前文件 | `public/c2c60a7199855e05c3f19ab1d5dc850f.txt`，内容 `c5f326b0fbf329a45f7ce4d1260522fac903f6a8` |
+| 缓存策略 | `nuxt.config.ts` 的 `routeRules` 对该文件设 `Cache-Control: no-cache` |
+| 路由 | 自动进入 `dist/_routes.json` 的 `exclude`，由 Pages 静态层直出，不经 Worker |
+
+新增同类验证文件时，三步：
+
+1. 把文件放进 `public/`（文件名、内容严格按平台给的，**不要加换行或 BOM**，字节数应与给定串长度一致）；
+2. 在 `nuxt.config.ts` 的 `routeRules` 里追加一行：
+   `"/<文件名>": { headers: { "Cache-Control": "no-cache" } },`
+3. `pnpm build` → `npx wrangler pages deploy dist --project-name commerce --branch master`。
+
+验证命令：
+
+```bash
+curl -s https://www.toptea.top/<文件名>
+curl -sI https://www.toptea.top/<文件名> | grep -iE "HTTP/|cache-control|content-type"
+```
+
+预期：HTTP 200、`content-type: text/plain`、内容与平台给定串逐字节一致、无重定向。
+

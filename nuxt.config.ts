@@ -35,6 +35,9 @@ export default defineNuxtConfig({
     "/search": { headers: { "Cache-Control": "no-store" } },
     // 后台页面：不缓存，避免旧后台壳子/商品列表被边缘或浏览器留存
     "/admin": { headers: { "Cache-Control": "no-store" } },
+    // 根目录域名验证文件（微信 / 搜索引擎等）：可缓存但必须每次回源校验，
+    // 避免边缘留存旧内容或旧 404，导致平台复验失败。新增同类验证文件时在此追加一行。
+    "/c2c60a7199855e05c3f19ab1d5dc850f.txt": { headers: { "Cache-Control": "no-cache" } },
     // 兜底：不带 no-transform，避免抑制 JS/CSS 静态资源的传输压缩
     "/**": { headers: { "Cache-Control": "public" } },
   },
