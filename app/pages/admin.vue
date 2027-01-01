@@ -3,11 +3,11 @@ import { push } from 'notivue';
 
 useSeoMeta({ robots: 'noindex, nofollow' });
 
-const IMG_BASE = 'https://img.toptea.top';
-// 从图片 URL 还原 R2 key（兼容新独立域名与旧 /img/ 前缀）
+const IMG_BASE = 'https://img2.toptea.top';
+// 从图片 URL 还原 R2 key（兼容新旧图片域名 img2/img 与旧 /img/ 前缀）
 function toKey(u?: string): string {
   if (!u) return '';
-  return u.replace(/^https?:\/\/img\.toptea\.top\//, '').replace(/^\/img\//, '');
+  return u.replace(/^https?:\/\/(?:img2|img)\.toptea\.top\//, '').replace(/^\/img\//, '');
 }
 
 const { token, setToken, auth } = useAdmin();

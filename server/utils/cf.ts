@@ -47,8 +47,10 @@ export function norm(v: unknown): string {
   return v == null ? '' : String(v);
 }
 
-// 图片独立 CDN 域名（R2 桶绑定的自定义域名，直出 R2，不经过 Pages Function 中转）
-export const IMG_BASE = 'https://img.toptea.top';
+// 图片独立 CDN 域名（走 Cloud Connector + 灰云 CNAME 的优选入口，直读 R2，不经过 Pages Function 中转）
+// 链路：img2.toptea.top(灰云CNAME) → opt.gushu.fun(A→优选IP) → Cloud Connector → R2 桶
+// 换优选 IP 只需改 opt.gushu.fun 的 A 记录，这里不用动；整体失效时回滚成 https://img.toptea.top 即可
+export const IMG_BASE = 'https://img2.toptea.top';
 
 // 把 R2 图片 key 转成前端可访问 URL
 export function imgUrl(key: string): string {
