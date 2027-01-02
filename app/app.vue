@@ -6,6 +6,11 @@ const { name, description } = site;
 useHead({
   htmlAttrs: { lang: 'zh-CN' },
   titleTemplate: (chunk?: string) => (chunk ? `${chunk} - ${name}` : name),
+  link: [
+    // 首屏大量缩略图来自图片域，提前完成 DNS/TCP/TLS，省掉 1-2 个 RTT
+    { rel: 'preconnect', href: 'https://img2.toptea.top', crossorigin: '' },
+    { rel: 'dns-prefetch', href: 'https://img2.toptea.top' },
+  ],
 });
 
 useSeoMeta({

@@ -12,7 +12,7 @@ function imgFallback(ev, fallback) {
 </script>
 
 <template>
-  <article v-for="product in products" :key="product.databaseId" class="m-0 p-0">
+  <article v-for="(product, idx) in products" :key="product.databaseId" class="m-0 p-0">
     <NuxtLink
       :to="`/product/${product.databaseId}`"
       class="group select-none block w-full">
@@ -21,7 +21,8 @@ function imgFallback(ev, fallback) {
           <img
             v-if="product.galleryImages?.nodes?.[0]?.sourceUrl || product.image?.sourceUrl"
             :alt="product.name"
-            loading="lazy"
+            :loading="idx < 4 ? 'eager' : 'lazy'"
+            :fetchpriority="idx < 2 ? 'high' : undefined"
             decoding="async"
             :title="product.name"
             :src="product.galleryImages?.nodes?.[0]?.thumbUrl || product.galleryImages?.nodes?.[0]?.sourceUrl || product.image?.thumbUrl || product.image?.sourceUrl"
