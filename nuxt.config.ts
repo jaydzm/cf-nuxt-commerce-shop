@@ -4,15 +4,13 @@ import pkg from "./package.json";
 export default defineNuxtConfig({
   devtools: { enabled: false },
 
-  // 预取策略：只在「鼠标悬停 / 键盘聚焦」时预取，不做进视口就预取。
-  // 实测点击后 _payload.json 要 357ms 才回来（SSR 冷启动），这是切换卡顿的主因；
-  // hover 预取能提前把 payload 与组件 chunk 拿到，点击时基本秒开。
-  // 保持 visibility:false 是为了避免首屏完成后批量预取抢占带宽、也避免旧 chunk 触发 prefetch failed。
+  // 预取策略：关闭。实测（CDP，禁用缓存）悬停预取后点击反而更慢：736ms vs 直接点击 474ms。
+  // 原因是详情页组件 chunk 约 68KB，悬停预取会在弱网下抢占带宽，点击时数据反而排队。
+  // payload 本身只有 1670 字节、服务端 4ms，真正耗时是到边缘的 RTT，预取省不了这一程。
   experimental: {
     defaults: {
       nuxtLink: {
-        prefetch: true,
-        prefetchOn: { visibility: false, interaction: true },
+        prefetch: false,
       },
     },
   },
