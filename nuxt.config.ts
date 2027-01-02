@@ -91,6 +91,15 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: "cloudflare_pages",
+    // Nitro 的 SWR/ISR 需要一个真实的后端存储，CF preset 默认没配，
+    // 导致 routeRules 的 swr 只设响应头、不真正缓存（实测每请求都跑完整 SSR）。
+    // 这里挂到已有的 KV：缓存 key 自带 cache: 前缀，与会话 session: / sync: 互不影响。
+    storage: {
+      cache: {
+        driver: "cloudflare-kv-binding",
+        binding: "KV",
+      },
+    },
   },
 
   compatibilityDate: "2025-01-01",
