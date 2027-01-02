@@ -3,7 +3,7 @@
 // 会把 canonical 写成 http://localhost/product/xxx，导致搜索引擎收录错误。
 export function useSiteOrigin(): string {
   const cfg = useRuntimeConfig();
-  return (cfg.public.siteUrl as string) || 'https://toptea.top';
+  return (cfg.public.siteUrl as string) || 'https://gushu.fun';
 }
 
 export function useCanonicalUrl(): string {

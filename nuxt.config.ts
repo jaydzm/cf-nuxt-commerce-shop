@@ -48,7 +48,7 @@ export default defineNuxtConfig({
     public: {
       version: pkg.version,
       // 固定站点绝对地址：CF Pages 上 useRequestURL() 取到 localhost，canonical 必须用它
-      siteUrl: "https://toptea.top",
+      siteUrl: "https://gushu.fun",
     },
   },
 
@@ -63,9 +63,10 @@ export default defineNuxtConfig({
     // 关键：浏览器端 max-age 必须为 0——每次部署都会改名 chunk，
     // 浏览器若长期本地缓存 HTML，就会引用已不存在的旧 chunk，出现 404 / prefetch failed。
     // 边缘仍靠 s-maxage 承担回源压力，浏览器只做一次 304 校验。
-    "/": { swr: 60, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=60, stale-while-revalidate=300" } },
-    "/categories": { swr: 60, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=60, stale-while-revalidate=300" } },
-    "/product/**": { swr: 60, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=60, stale-while-revalidate=300" } },
+    "/": { swr: 300, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=300, stale-while-revalidate=3600" } },
+    "/categories": { swr: 300, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=300, stale-while-revalidate=3600" } },
+    // 详情页内容由主商品决定、相对稳定，给更长边缘缓存；改商品内容后需 purge
+    "/product/**": { swr: 600, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=600, stale-while-revalidate=3600" } },
     // 前端状态页 / noindex 页：不进边缘缓存，避免骨架或搜索结果串给其他访客
     "/favorites": { swr: 60, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=60, stale-while-revalidate=300" } },
     "/cart": { headers: { "Cache-Control": "no-store" } },

@@ -3,7 +3,8 @@ import { cfEnv } from '~~/server/utils/cf';
 
 export default defineEventHandler(async event => {
   setHeader(event, 'Content-Type', 'application/xml; charset=utf-8');
-  const { origin } = getRequestURL(event);
+  // 主域名固定为 siteUrl（gushu.fun），不跟随访问域名，避免同内容多域名重复收录
+  const origin = (useRuntimeConfig(event).public.siteUrl as string) || 'https://gushu.fun';
   const env = cfEnv(event);
 
   const rows = await env.DB
