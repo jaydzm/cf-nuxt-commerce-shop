@@ -4,12 +4,15 @@ import pkg from "./package.json";
 export default defineNuxtConfig({
   devtools: { enabled: false },
 
-  // 关闭「进视口就预取」：首页商品链接多，默认策略会在首屏完成后把详情页组件(68KB)与其它页样式全拉下来，
-  // 在大陆弱网下与图片抢带宽。改为只有鼠标悬停/键盘聚焦时才预取，点击时通常已就绪。
+  // 预取策略：只在「鼠标悬停 / 键盘聚焦」时预取，不做进视口就预取。
+  // 实测点击后 _payload.json 要 357ms 才回来（SSR 冷启动），这是切换卡顿的主因；
+  // hover 预取能提前把 payload 与组件 chunk 拿到，点击时基本秒开。
+  // 保持 visibility:false 是为了避免首屏完成后批量预取抢占带宽、也避免旧 chunk 触发 prefetch failed。
   experimental: {
     defaults: {
       nuxtLink: {
-        prefetch: false,
+        prefetch: true,
+        prefetchOn: { visibility: false, interaction: true },
       },
     },
   },
@@ -36,6 +39,16 @@ export default defineNuxtConfig({
 
   modules: ["@vueuse/nuxt", "@nuxt/ui", "@nuxt/image", "notivue/nuxt"],
 
+  // 图标改为客户端打包（扫描模板里的 i-xxx 用法）：
+  // 默认 serverBundle 会在每次跳转时请求 /api/_nuxt_icon/*.json，实测多花 230–260ms 且纯属白等。
+  // 图标总共十来个、体积很小，直接进 bundle 更划算。
+  icon: {
+    clientBundle: {
+      scan: true,
+      sizeLimitKb: 200,
+    },
+  },
+
   notivue: {
     position: "top-center",
     limit: 3,
@@ -53,22 +66,27 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    // 公开商品列表：读多写少，允许边缘短缓存 60 秒（新品最多延迟 1 分钟出现）
-    "/api/products": { headers: { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=600" } },
+    // 公开商品列表：读多写少，允许短缓存 60 秒（新品最多延迟 1 分钟出现）
+    // swr 会把结果落到 KV（见 nitro.storage），因为 gushu.fun 不在 CF zone，s-maxage 对它完全无效。
+    // 详情页的环形相关列表走的就是 all=1，这一个请求是页面切换最大的等待来源。
+    "/api/products": { swr: 300, headers: { "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=1800" } },
+    // 图标接口：内容恒定，长缓存，避免每次页面跳转都请求一遍
+    "/api/_nuxt_icon/**": { swr: 86400, headers: { "Cache-Control": "public, max-age=31536000, immutable" } },
     // 动态 API：不进浏览器与边缘缓存，避免旧商品列表 / 订单 / 鉴权结果被缓存
     "/api/**": { headers: { "Cache-Control": "no-store" } },
     "/_nuxt/**": { headers: {} },
     "/img/**": { headers: {} },
-    // 可读 SSR 页面：边缘短缓存 60s + SWR 兜底。
-    // 关键：浏览器端 max-age 必须为 0——每次部署都会改名 chunk，
-    // 浏览器若长期本地缓存 HTML，就会引用已不存在的旧 chunk，出现 404 / prefetch failed。
-    // 边缘仍靠 s-maxage 承担回源压力，浏览器只做一次 304 校验。
-    "/": { swr: 300, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=300, stale-while-revalidate=3600" } },
-    "/categories": { swr: 300, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=300, stale-while-revalidate=3600" } },
-    // 详情页内容由主商品决定、相对稳定，给更长边缘缓存；改商品内容后需 purge
-    "/product/**": { swr: 600, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=600, stale-while-revalidate=3600" } },
+    // 可读 SSR 页面：只靠 Nitro 的 swr（落 KV，实测 3–5ms 命中）提供速度，不让 CDN 缓存 HTML。
+    // 关键教训：一旦让边缘/Pages 缓存 HTML（s-maxage=300/600），每次部署改名 chunk 后，
+    // 缓存里的旧 HTML 仍引用已被删除的旧 chunk → JS 404 → 白屏，且 gushu.fun 不在 CF zone 无法 purge。
+    // 所以 s-maxage 必须为 0：请求永远进 Function 取当前构建的真实 chunk 名。
+    // 浏览器端 max-age 同样为 0，避免本地留存旧 HTML。
+    "/": { swr: 300, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=0" } },
+    "/categories": { swr: 300, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=0" } },
+    // 详情页：同一份 HTML 只与当前构建绑定，同样不能让 CDN 留存
+    "/product/**": { swr: 600, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=0" } },
     // 前端状态页 / noindex 页：不进边缘缓存，避免骨架或搜索结果串给其他访客
-    "/favorites": { swr: 60, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=60, stale-while-revalidate=300" } },
+    "/favorites": { swr: 60, headers: { "Cache-Control": "public, no-transform, max-age=0, s-maxage=0" } },
     "/cart": { headers: { "Cache-Control": "no-store" } },
     "/search": { headers: { "Cache-Control": "no-store" } },
     // 后台页面：不缓存，避免旧后台壳子/商品列表被边缘或浏览器留存

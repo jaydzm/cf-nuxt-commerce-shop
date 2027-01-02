@@ -30,7 +30,9 @@ export default defineEventHandler(async event => {
   const orderSql = `ORDER BY created_at ${order}, id ${order}`;
 
   const total = await env.DB.prepare(`SELECT COUNT(*) AS n FROM products ${whereSql}`).bind(...params).first<{ n: number }>();
-  const limit = all ? 500 : SIZE;
+  // all=1 只服务详情页的环形相关列表：一次拉 500 条会让单次查询/序列化成本极高
+  // （实测缓存失效后单次要 3.4s）。环形只需够滚若干屏，120 条已经是 20 批。
+  const limit = all ? 120 : SIZE;
   const offset = all ? 0 : (page - 1) * SIZE;
   const rows = await env.DB.prepare(
     `SELECT * FROM products ${whereSql} ${orderSql} LIMIT ? OFFSET ?`

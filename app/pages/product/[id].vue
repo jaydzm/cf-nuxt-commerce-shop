@@ -59,13 +59,30 @@ async function loadMain() {
   productResult.value = data.product;
 }
 
-// 相关列表与主产品并行拉取，互不等待；按发布顺序环形截取
+// 相关列表：在 setup 阶段就发起（与主产品 payload 并行），不再等组件挂载后才请求。
+// 之前放在 onMounted 里，必须等主产品数据回来、渲染完成后才发 all=1，硬生生多等一整轮 RTT。
+// 同时用 useState 在会话内共享这份全量列表：从商品 A 切到商品 B 不再重复请求（0 往返）。
+const relatedCache = useState('related-all-products', () => []);
+const relatedPromise = import.meta.client
+  ? (relatedCache.value.length
+      ? Promise.resolve(relatedCache.value)
+      : $fetch('/api/products', { query: { all: '1', order: 'DESC' } })
+          .then(res => {
+            const nodes = res.products?.nodes || [];
+            if (nodes.length) relatedCache.value = nodes;
+            return nodes;
+          })
+          .catch(() => []))
+  : null;
+
 async function loadRelated() {
   if (relatedLoading.value) return;
   relatedLoading.value = true;
   try {
-    const res = await $fetch('/api/products', { query: { all: '1', order: 'DESC' } });
-    initRelated(res.products?.nodes || []);
+    const nodes = relatedPromise
+      ? await relatedPromise
+      : (await $fetch('/api/products', { query: { all: '1', order: 'DESC' } })).products?.nodes || [];
+    if (nodes.length) initRelated(nodes);
   } finally {
     relatedLoading.value = false;
   }
